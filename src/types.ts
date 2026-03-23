@@ -1,7 +1,7 @@
 export enum TemplateType {
   BASIC = 'BASIC',
   ATS = 'ATS',
-  DESIGNER = 'DESIGNER'
+  DESIGNER = 'DESIGNER',
 }
 
 export interface Education {
@@ -71,4 +71,5 @@ export interface ResumeVersion {
 export interface TemplateProps {
   data: ResumeData;
   onChange?: (data: ResumeData) => void;
+  resolvedProfileImageUrl?: string;
 }
