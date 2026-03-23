@@ -3,7 +3,6 @@ import { ResumeForm } from './components/ResumeForm';
 import { BasicTemplate } from './components/templates/BasicTemplate';
 import { ATSTemplate } from './components/templates/ATSTemplate';
 import { DesignerTemplate } from './components/templates/DesignerTemplate';
-import { GlassmorphismTemplate } from './components/templates/GlassmorphismTemplate';
 import { ResumeData, TemplateType, ResumeVersion, TemplateProps } from './types';
 import { exportToPDF, exportToWord } from './utils/export';
 import { motion, AnimatePresence } from 'motion/react';
@@ -78,7 +77,12 @@ export default function App() {
   const data = currentVersion.data;
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(versions));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(versions));
+    } catch (e) {
+      console.error('Storage quota exceeded or error saving to localStorage:', e);
+      alert('Your browser storage is full (often due to huge images). Try saving or refreshing to clear some space, or uploading a smaller profile picture!');
+    }
   }, [versions]);
 
   useEffect(() => {
@@ -149,8 +153,6 @@ export default function App() {
         return <ATSTemplate {...props} />;
       case TemplateType.DESIGNER:
         return <DesignerTemplate {...props} />;
-      case TemplateType.GLASSMORPHISM:
-        return <GlassmorphismTemplate {...props} />;
       default:
         return <BasicTemplate {...props} />;
     }
@@ -339,7 +341,7 @@ export default function App() {
           </section>
 
           <ResumeForm
-            key={currentVersion.lastModified}
+            key={currentVersion.id}
             data={data}
             onChange={updateData}
             activeTemplate={activeTemplate}

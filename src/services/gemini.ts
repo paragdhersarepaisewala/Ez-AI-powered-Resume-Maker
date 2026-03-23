@@ -12,11 +12,13 @@ export async function structureResumeData(unstructuredText: string): Promise<Par
       contents: `Parse the following unstructured resume information into a structured JSON format. 
       
       CRITICAL INSTRUCTION: You MUST ensure the content fits perfectly on a single A4 page.
+      - Write ATS friendly resume with proper keywords focusing on the job role target. if user specifies no job role target, assume based on skills and experience.
       - Profile Summary/Bio: MUST be between 40 and 50 words.
       - Work Experience: If there are multiple experiences, limit each to exactly 20 words. If there is only one, limit it to 40 words. Focus on impact and key responsibilities.
-      - Skills: Each skill name MUST be 2-3 words maximum.
+      - Skills: Each skill name MUST be 1-3 words maximum.
       - Education, Goals, Hobbies, and other details: Limit each entry to 10-20 words.
       - Portfolio & Links: If the user provides links (e.g., Portfolio, GitHub, LinkedIn), you MUST create a Custom Section with the title 'Links' or 'Portfolio' and list them in the content.
+      
       
       You MUST return ONLY a valid JSON object matching this exact structure, with no markdown formatting:
       {
@@ -29,7 +31,7 @@ export async function structureResumeData(unstructuredText: string): Promise<Par
         "customSections": [{ "id": "string", "title": "string", "content": "string" }]
       }
       
-      If the user provides too much information, shorten and summarize it while remaining descriptive. If they provide too little, professionally expand it to meet these specific word counts.
+      If the user provides too much information, shorten and summarize it while remaining descriptive. If they provide too little, professionally expand it without exaggerating to meet these specific word counts.
       Maintain a professional, high-end tone throughout.
       
       Information: ${unstructuredText}`,

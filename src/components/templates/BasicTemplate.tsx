@@ -51,6 +51,7 @@ export const BasicTemplate: React.FC<TemplateProps> = ({ data }) => {
           </section>
         );
       case 'skills':
+        if (!data.aiContent.skills || data.aiContent.skills.length === 0) return null;
         return (
           <section key="skills">
             <h2 className="text-lg font-bold text-slate-900 uppercase border-b border-slate-200 mb-3">Skills</h2>

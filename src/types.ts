@@ -1,8 +1,7 @@
 export enum TemplateType {
   BASIC = 'BASIC',
   ATS = 'ATS',
-  DESIGNER = 'DESIGNER',
-  GLASSMORPHISM = 'GLASSMORPHISM'
+  DESIGNER = 'DESIGNER'
 }
 
 export interface Education {
@@ -57,6 +56,7 @@ export interface ResumeData {
     hobbies: string[];
     goals: string;
     customSections: CustomSection[];
+    unstructuredPrompt?: string;
   };
   sectionConfig?: Record<string, SectionConfig>;
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ResumeData, CustomSection, Skill } from '../types';
 import { structureResumeData } from '../services/gemini';
 import { Sparkles, Loader2, User, Mail, Briefcase, Phone, MapPin, Hash, Info, Plus, Trash2, Star } from 'lucide-react';
@@ -10,15 +10,32 @@ interface ResumeFormProps {
 }
 
 export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTemplate }) => {
-  const [unstructuredText, setUnstructuredText] = useState('');
+  const [localData, setLocalData] = useState<ResumeData>(data);
+
+  useEffect(() => {
+    setLocalData(data);
+  }, [data]);
+
+  const handleBlur = () => {
+    // Fire the onChange up to App.tsx when the user blurs
+    onChange(localData);
+  };
+
+  // AI Prompt State
+  const unstructuredText = localData?.aiContent?.unstructuredPrompt || '';
+  const setUnstructuredText = (val: string) => {
+    setLocalData({
+      ...localData,
+      aiContent: { ...localData.aiContent, unstructuredPrompt: val },
+    });
+  };
   const [isAiLoading, setIsAiLoading] = useState(false);
 
   const handlePersonalInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    onChange({
-      ...data,
+    setLocalData({ ...localData,
       personalInfo: {
-        ...data.personalInfo,
+        ...localData.personalInfo,
         [name]: value,
       },
     });
@@ -29,10 +46,9 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        onChange({
-          ...data,
+        setLocalData({ ...localData,
           personalInfo: {
-            ...data.personalInfo,
+            ...localData.personalInfo,
             profileImage: reader.result as string,
           },
         });
@@ -49,13 +65,12 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
       console.log("Calling structureResumeData...");
       const structured = await structureResumeData(unstructuredText);
       console.log("Received structured response:", structured);
-      onChange({
-        ...data,
+      setLocalData({ ...localData,
         aiContent: {
-          ...data.aiContent,
+          ...localData.aiContent,
           ...structured,
-          skills: structured.skills || data.aiContent.skills,
-          customSections: structured.customSections || data.aiContent.customSections,
+          skills: structured.skills || localData.aiContent.skills,
+          customSections: structured.customSections || localData.aiContent.customSections,
         } as ResumeData['aiContent'],
       });
       console.log("State updated");
@@ -73,21 +88,19 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
       title: 'New Section',
       content: '',
     };
-    onChange({
-      ...data,
+    setLocalData({ ...localData,
       aiContent: {
-        ...data.aiContent,
-        customSections: [...(data.aiContent.customSections || []), newSection],
+        ...localData.aiContent,
+        customSections: [...(localData.aiContent.customSections || []), newSection],
       },
     });
   };
 
   const updateCustomSection = (id: string, field: keyof CustomSection, value: string) => {
-    onChange({
-      ...data,
+    setLocalData({ ...localData,
       aiContent: {
-        ...data.aiContent,
-        customSections: data.aiContent.customSections.map((s) =>
+        ...localData.aiContent,
+        customSections: localData.aiContent.customSections.map((s) =>
           s.id === id ? { ...s, [field]: value } : s
         ),
       },
@@ -95,62 +108,74 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
   };
 
   const removeCustomSection = (id: string) => {
-    onChange({
-      ...data,
+    setLocalData({ ...localData,
       aiContent: {
-        ...data.aiContent,
-        customSections: data.aiContent.customSections.filter((s) => s.id !== id),
+        ...localData.aiContent,
+        customSections: localData.aiContent.customSections.filter((s) => s.id !== id),
       },
     });
   };
 
   const updateSectionAlignment = (sectionId: string, alignment: 'left' | 'right') => {
-    onChange({
-      ...data,
+    setLocalData({ ...localData,
       sectionConfig: {
-        ...(data.sectionConfig || {}),
+        ...(localData.sectionConfig || {}),
         [sectionId]: {
           id: sectionId,
           alignment,
-          order: data.sectionConfig?.[sectionId]?.order || 0
+          order: localData.sectionConfig?.[sectionId]?.order || 0
         }
       }
     });
   };
 
   const updateExperience = (index: number, field: string, value: string) => {
-    const newExperience = [...data.aiContent.experience];
+    const newExperience = [...localData.aiContent.experience];
     newExperience[index] = { ...newExperience[index], [field]: value };
-    onChange({ ...data, aiContent: { ...data.aiContent, experience: newExperience } });
+    setLocalData({ ...localData, aiContent: { ...localData.aiContent, experience: newExperience } });
   };
 
   const updateEducation = (index: number, field: string, value: string) => {
-    const newEducation = [...data.aiContent.education];
+    const newEducation = [...localData.aiContent.education];
     newEducation[index] = { ...newEducation[index], [field]: value };
-    onChange({ ...data, aiContent: { ...data.aiContent, education: newEducation } });
+    setLocalData({ ...localData, aiContent: { ...localData.aiContent, education: newEducation } });
   };
 
   const updateSkill = (index: number, field: string, value: string) => {
-    const newSkills = [...data.aiContent.skills];
+    const newSkills = [...localData.aiContent.skills];
     newSkills[index] = { ...newSkills[index], [field]: value };
-    onChange({ ...data, aiContent: { ...data.aiContent, skills: newSkills } });
+    setLocalData({ ...localData, aiContent: { ...localData.aiContent, skills: newSkills } });
   };
 
   const updateSkillLevel = (index: number, level: number) => {
-    const newSkills = [...data.aiContent.skills];
+    const newSkills = [...localData.aiContent.skills];
     newSkills[index] = { ...newSkills[index], level };
-    onChange({ ...data, aiContent: { ...data.aiContent, skills: newSkills } });
+    setLocalData({ ...localData, aiContent: { ...localData.aiContent, skills: newSkills } });
+  };
+
+  const removeSkill = (index: number) => {
+    const newSkills = localData.aiContent.skills.filter((_, idx) => idx !== index);
+    const newData = { ...localData, aiContent: { ...localData.aiContent, skills: newSkills } };
+    setLocalData(newData);
+    onChange(newData);
+  };
+
+  const addSkill = () => {
+    const newSkills = [...localData.aiContent.skills, { name: 'New Skill', level: 3 }];
+    const newData = { ...localData, aiContent: { ...localData.aiContent, skills: newSkills } };
+    setLocalData(newData);
+    onChange(newData);
   };
 
   const updateHobby = (index: number, value: string) => {
-    const newHobbies = [...data.aiContent.hobbies];
+    const newHobbies = [...localData.aiContent.hobbies];
     newHobbies[index] = value;
-    onChange({ ...data, aiContent: { ...data.aiContent, hobbies: newHobbies } });
+    setLocalData({ ...localData, aiContent: { ...localData.aiContent, hobbies: newHobbies } });
   };
 
   const AlignmentToggle = ({ sectionId }: { sectionId: string }) => {
     if (activeTemplate === 'ATS') return null;
-    const alignment = data.sectionConfig?.[sectionId]?.alignment || 'right';
+    const alignment = localData.sectionConfig?.[sectionId]?.alignment || 'right';
     return (
       <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg gap-1 transition-colors">
         <button
@@ -170,7 +195,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
   };
 
   return (
-    <div className="space-y-8 pb-20">
+    <div className="space-y-8 pb-20" onBlur={handleBlur}>
       {/* Personal Info */}
       <section className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-none border border-slate-100 dark:border-slate-800 transition-colors duration-200">
         <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
@@ -183,7 +208,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             <input
               type="text"
               name="fullName"
-              value={data.personalInfo.fullName}
+              value={localData.personalInfo.fullName}
               onChange={handlePersonalInfoChange}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white"
               placeholder="John Doe"
@@ -194,7 +219,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             <input
               type="email"
               name="email"
-              value={data.personalInfo.email}
+              value={localData.personalInfo.email}
               onChange={handlePersonalInfoChange}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white"
               placeholder="john@example.com"
@@ -205,7 +230,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             <input
               type="text"
               name="designation"
-              value={data.personalInfo.designation}
+              value={localData.personalInfo.designation}
               onChange={handlePersonalInfoChange}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white"
               placeholder="Senior Web Developer"
@@ -216,7 +241,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             <input
               type="text"
               name="contactNo"
-              value={data.personalInfo.contactNo}
+              value={localData.personalInfo.contactNo}
               onChange={handlePersonalInfoChange}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white"
               placeholder="+1 234 567 890"
@@ -227,7 +252,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             <input
               type="text"
               name="address"
-              value={data.personalInfo.address}
+              value={localData.personalInfo.address}
               onChange={handlePersonalInfoChange}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white"
               placeholder="New York, USA"
@@ -276,8 +301,8 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="summary" />
         </div>
         <textarea
-          value={data.aiContent.summary}
-          onChange={(e) => onChange({ ...data, aiContent: { ...data.aiContent, summary: e.target.value } })}
+          value={localData.aiContent.summary}
+          onChange={(e) => setLocalData({ ...localData, aiContent: { ...localData.aiContent, summary: e.target.value } })}
           className="w-full h-32 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           placeholder="Professional summary..."
         />
@@ -290,7 +315,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="experience" />
         </div>
         <div className="space-y-6">
-          {data.aiContent.experience.map((exp, i) => (
+          {localData.aiContent.experience.map((exp, i) => (
             <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700/50 space-y-3 transition-colors">
               <input
                 type="text"
@@ -340,7 +365,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="education" />
         </div>
         <div className="space-y-6">
-          {data.aiContent.education.map((edu, i) => (
+          {localData.aiContent.education.map((edu, i) => (
             <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700/50 space-y-3 transition-colors">
               <input
                 type="text"
@@ -384,30 +409,44 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="skills" />
         </div>
         <div className="space-y-3">
-          {data.aiContent.skills.map((skill, index) => (
-            <div key={index} className="flex flex-col p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700/50 gap-3 transition-colors">
-              <input
-                type="text"
-                value={skill.name}
-                onChange={(e) => updateSkill(index, 'name', e.target.value)}
-                className="bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 font-bold text-slate-700 dark:text-slate-300 focus:border-indigo-500 outline-none text-sm placeholder:text-slate-400 dark:placeholder:text-slate-600"
-                placeholder="Skill Name"
-              />
-              <div className="flex gap-1">
-                {[1, 2, 3, 4, 5].map((level) => (
-                  <button
-                    key={level}
-                    onClick={() => updateSkillLevel(index, level)}
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-xs ${skill.level >= level ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 hover:bg-slate-300 dark:hover:bg-slate-600'
-                      }`}
-                  >
-                    {level}
-                  </button>
-                ))}
+          {localData.aiContent.skills.map((skill, index) => (
+            <div key={index} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700/50 transition-colors">
+              <div className="flex-1 flex flex-col gap-3">
+                <input
+                  type="text"
+                  value={skill.name}
+                  onChange={(e) => updateSkill(index, 'name', e.target.value)}
+                  className="bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 font-bold text-slate-700 dark:text-slate-300 focus:border-indigo-500 outline-none text-sm placeholder:text-slate-400 dark:placeholder:text-slate-600"
+                  placeholder="Skill Name"
+                />
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((level) => (
+                    <button
+                      key={level}
+                      onClick={(e) => { e.preventDefault(); updateSkillLevel(index, level); }}
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all text-xs ${skill.level >= level ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 hover:bg-slate-300 dark:hover:bg-slate-600'
+                        }`}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <button
+                onClick={(e) => { e.preventDefault(); removeSkill(index); }}
+                className="p-2 text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10"
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
             </div>
           ))}
         </div>
+        <button
+          onClick={(e) => { e.preventDefault(); addSkill(); }}
+          className="mt-4 w-full py-2 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors text-sm"
+        >
+          <Plus className="w-4 h-4" /> Add Skill
+        </button>
       </section>
 
       {/* Custom Sections */}
@@ -422,7 +461,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           </button>
         </div>
         <div className="space-y-6">
-          {data.aiContent.customSections?.map((section) => (
+          {localData.aiContent.customSections?.map((section) => (
             <div key={section.id} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700/50 relative group space-y-4 transition-colors">
               <div className="flex justify-between items-center">
                 <AlignmentToggle sectionId={section.id} />
@@ -460,7 +499,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="hobbies" />
         </div>
         <div className="flex flex-wrap gap-2">
-          {data.aiContent.hobbies.map((hobby, i) => (
+          {localData.aiContent.hobbies.map((hobby, i) => (
             <div key={i} className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-700 transition-colors">
               <input
                 type="text"
@@ -469,7 +508,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
                 className="bg-transparent outline-none text-xs font-medium text-slate-600 dark:text-slate-300 w-24"
               />
               <button
-                onClick={() => onChange({ ...data, aiContent: { ...data.aiContent, hobbies: data.aiContent.hobbies.filter((_, idx) => idx !== i) } })}
+                onClick={() => setLocalData({ ...localData, aiContent: { ...localData.aiContent, hobbies: localData.aiContent.hobbies.filter((_, idx) => idx !== i) } })}
                 className="text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400"
               >
                 <Trash2 className="w-3 h-3" />
@@ -477,7 +516,7 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
             </div>
           ))}
           <button
-            onClick={() => onChange({ ...data, aiContent: { ...data.aiContent, hobbies: [...data.aiContent.hobbies, 'New Hobby'] } })}
+            onClick={() => setLocalData({ ...localData, aiContent: { ...localData.aiContent, hobbies: [...localData.aiContent.hobbies, 'New Hobby'] } })}
             className="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors"
           >
             + Add
@@ -492,8 +531,8 @@ export const ResumeForm: React.FC<ResumeFormProps> = ({ data, onChange, activeTe
           <AlignmentToggle sectionId="goals" />
         </div>
         <textarea
-          value={data.aiContent.goals}
-          onChange={(e) => onChange({ ...data, aiContent: { ...data.aiContent, goals: e.target.value } })}
+          value={localData.aiContent.goals}
+          onChange={(e) => setLocalData({ ...localData, aiContent: { ...localData.aiContent, goals: e.target.value } })}
           className="w-full h-24 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           placeholder="Career goals..."
         />

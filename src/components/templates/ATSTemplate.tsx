@@ -41,16 +41,12 @@ export const ATSTemplate: React.FC<TemplateProps> = ({ data }) => {
           </section>
         );
       case 'skills':
+        if (!data.aiContent.skills || data.aiContent.skills.length === 0) return null;
         return (
           <section key="skills" className="mb-6">
-            <h2 className="text-base font-bold border-b border-black mb-2 uppercase tracking-wide">Skills</h2>
-            <p className="text-sm">
-              {data.aiContent.skills.map((skill, i) => (
-                <span key={i}>
-                  <span className="font-bold">{skill.name}</span> ({['Beginner', 'Elementary', 'Intermediate', 'Advanced', 'Expert'][skill.level - 1]})
-                  {i < data.aiContent.skills.length - 1 ? ', ' : ''}
-                </span>
-              ))}
+            <h2 className="text-base font-bold border-b border-black mb-2 uppercase tracking-wide">Core Competencies & Skills</h2>
+            <p className="text-sm leading-relaxed">
+              {data.aiContent.skills.map(s => s.name).join(' • ')}
             </p>
           </section>
         );
